@@ -1,0 +1,65 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Цветок для тебя</title>
+<meta name="claude:search" content="Анимированный цветок из букв «для тебя», который распускается, вращается и рассыпается на частицы. Под ним прокручивается код. Тёмный фон, розовое свечение; касание запускает заново.">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;background:#000;color:#cfcfd4;overflow:hidden;font-family:system-ui,sans-serif}
+body{display:flex;flex-direction:column;align-items:center}
+h1{font-weight:300;font-size:18px;letter-spacing:.04em;margin:24px 0 0}
+#w{position:relative;flex:1;width:100%;max-width:520px;min-height:0;cursor:pointer}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#g{filter:blur(7px);opacity:.8}
+#ed{width:calc(100% - 24px);max-width:480px;height:130px;margin-bottom:12px;background:#0d0f14;border:1px solid #20232c;border-radius:12px;overflow:hidden;font:11px/17px ui-monospace,Menlo,monospace}
+#bar{padding:7px 12px;color:#6b7080}
+#bar b{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+#code{margin:0;padding:0 12px;white-space:pre;color:#aab1c2;will-change:transform}
+i{font-style:normal;color:#ff6fae}
+</style></head><body>
+<h1>для тебя:</h1>
+<div id="w"><canvas id="g"></canvas><canvas id="c"></canvas></div>
+<div id="ed"><div id="bar"><b style="background:#ff5f57"></b><b style="background:#febc2e"></b><b style="background:#28c840"></b> bloom.js</div><div style="overflow:hidden;height:98px"><pre id="code"></pre></div></div>
+<script>
+const c=document.getElementById('c'),g=document.getElementById('g'),x=c.getContext('2d'),gx=g.getContext('2d');
+const WORD='для тебя ',CW=5.5,CH=7;
+let W,H,cols,rows,z,col,parts=null,start=performance.now();
+// [лепестков, длина, угол раскрытия]
+const L=[[4,.38,1.35],[5,.55,1.05],[6,.75,.75],[7,.92,.45],[8,1.08,.15]];
+function size(){const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;
+for(const k of[c,g]){k.width=W*d;k.height=H*d;k.getContext('2d').setTransform(d,0,0,d,0,0)}
+cols=Math.ceil(W/CW);rows=Math.ceil(H/CH);z=new Float32Array(cols*rows);col=new Array(cols*rows)}
+addEventListener('resize',size);size();
+const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+function petal(l,i,u,v,b){const[n,len,open]=L[l],a=i/n*6.283+l*.7,el=1.5+(open-1.5)*b;
+const w=len*.62*Math.pow(Math.sin(3.1416*(u*.82+.06)),.6)*(.45+.55*b),e=el+.45*(u*u-.35);
+const r=.05+len*u*Math.cos(e),h=len*u*Math.sin(e)+v*v*w*.45+l*-.04,s=v*w;
+return[r*Math.cos(a)-s*Math.sin(a),h,r*Math.sin(a)+s*Math.cos(a)]}
+function rot(p,yaw){const X=p[0]*Math.cos(yaw)-p[2]*Math.sin(yaw),Z=p[0]*Math.sin(yaw)+p[2]*Math.cos(yaw),P=1.0;
+return[X,p[1]*Math.cos(P)-Z*Math.sin(P),p[1]*Math.sin(P)+Z*Math.cos(P)]}
+function render(t){const b=ease(t/5),yaw=t*.45,S=Math.min(W,H)*.43*(.6+.4*ease(t/3));
+z.fill(-1e9);col.fill(null);
+const put=(p,color)=>{const k=4/(4-p[2]),X=(W/2+p[0]*S*k)/CW|0,Y=(H*.52-(p[1]-.25)*S*k)/CH|0;
+if(X<0||Y<0||X>=cols||Y>=rows)return;const q=Y*cols+X;if(p[2]>z[q]){z[q]=p[2];col[q]=color}};
+L.forEach(([n],l)=>{for(let i=0;i<n;i++)for(let a=0;a<=30;a++)for(let j=0;j<=26;j++){
+const u=a/30,v=j/13-1,p=rot(petal(l,i,u,v,b),yaw);
+const q=rot(petal(l,i,u+.02,v,b),yaw),s=rot(petal(l,i,u,v+.04,b),yaw);
+const A=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],B=[s[0]-p[0],s[1]-p[1],s[2]-p[2]];
+let nx=A[1]*B[2]-A[2]*B[1],ny=A[2]*B[0]-A[0]*B[2],nz=A[0]*B[1]-A[1]*B[0];const m=Math.hypot(nx,ny,nz)||1;
+if(nz<0){nx=-nx;ny=-ny;nz=-nz}
+const d=Math.max(0,(-.45*nx+.6*ny+.66*nz)/m);
+let I=.15+.75*d*d+.25*Math.abs(v)**4+(u>.93?.2:0);I*=.45+.55*u;
+put(p,I>.78?`hsl(335,100%,${Math.min(96,I*100)}%)`:`hsl(${328+l*2},95%,${12+I*52|0}%)`)}});
+for(let i=0;i<40;i++){const a=i*2.4,r=.015*Math.sqrt(i);put(rot([r*Math.cos(a),.22,r*Math.sin(a)],yaw),'#ffd45e')}}
+function frame(now){let t=(now-start)/1000;if(t>15){start=now;t=0;parts=null}
+x.clearRect(0,0,W,H);x.font='bold 8px ui-monospace,Menlo,monospace';x.textBaseline='top';
+if(t<11){parts=null;render(t);for(let q=0;q<col.length;q++)if(col[q]){const X=q%cols,Y=q/cols|0;x.fillStyle=col[q];x.fillText(WORD[(X+Y*3)%WORD.length],X*CW,Y*CH)}}
+else{if(!parts){render(11);parts=[];col.forEach((k,q)=>{if(k){const X=q%cols*CW,Y=(q/cols|0)*CH;parts.push([X,Y,(X-W/2)*.25+Math.random()*50-25,(Y-H/2)*.2-Math.random()*40,k,Math.random()*6])}})}
+const s=t-11;x.globalAlpha=Math.max(0,1-s/3.6);for(const p of parts){x.fillStyle=p[4];x.fillRect(p[0]+p[2]*s,p[1]+p[3]*s+Math.sin(s*3+p[5])*8,2.5,2.5)}x.globalAlpha=1}
+gx.clearRect(0,0,W,H);gx.drawImage(c,0,0,W,H);
+code.style.transform=`translateY(${-((now/1000*14)%(lines*17))}px)`;requestAnimationFrame(frame)}
+const src=[petal,rot,render].map(String).join('\n\n').split('\n').map(s=>s.slice(0,70)).join('\n');
+const code=document.getElementById('code'),lines=src.split('\n').length+1;
+code.innerHTML=(src+'\n\n'+src).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\b(const|function|return|for|let|if)\b/g,'<i>$1</i>');
+document.getElementById('w').onclick=()=>{start=performance.now();parts=null};
+requestAnimationFrame(frame);
+</script></body></html>
